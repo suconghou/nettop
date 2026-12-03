@@ -3,6 +3,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include <map>
 #include <ctime>
 #include <thread>
@@ -58,6 +59,7 @@ int readInfo(const string &filename = "/proc/net/dev")
     }
     string str;
     int linecount = 0;
+    curr_items.clear();
     while (getline(fh, str))
     {
         linecount++;
@@ -79,6 +81,10 @@ int readInfo(const string &filename = "/proc/net/dev")
             item.name = name;
             item.recv_bytes = stol(arr.at(0));
             item.trans_bytes = stol(arr.at(8));
+            if (item.recv_bytes == 0 && item.trans_bytes == 0)
+            {
+                continue;
+            }
             curr_items[name] = item;
             if (maxLen < name.length())
             {
@@ -86,6 +92,10 @@ int readInfo(const string &filename = "/proc/net/dev")
             }
         }
     }
+    erase_if(last_items, [](const auto &kv)
+             { return curr_items.find(kv.first) == curr_items.end(); });
+    erase_if(init_items, [](const auto &kv)
+             { return curr_items.find(kv.first) == curr_items.end(); });
     return 0;
 }
 
@@ -138,25 +148,109 @@ int main()
                 trans_avg_speed = total_trans / tt;
             }
             char buff[1024];
-            total_recv > 1048576 ? snprintf(buff, sizeof(buff), "%.2fGB", total_recv / 1024 / 1024) : snprintf(buff, sizeof(buff), "%.2fMB", total_recv / 1024);
+            if (total_recv > 1073741824)
+            {
+                snprintf(buff, sizeof(buff), "%.2fTB", total_recv / 1024 / 1024 / 1024);
+            }
+            else if (total_recv > 1048576)
+            {
+                snprintf(buff, sizeof(buff), "%.2fGB", total_recv / 1024 / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.2fMB", total_recv / 1024);
+            }
             string total_recv_s = buff;
-            recv_avg_speed > 1024 ? snprintf(buff, sizeof(buff), "%.1fMB/S", recv_avg_speed / 1024) : snprintf(buff, sizeof(buff), "%.1fKB/S", recv_avg_speed);
+            if (recv_avg_speed > 1024)
+            {
+                snprintf(buff, sizeof(buff), "%.1fMB/S", recv_avg_speed / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.1fKB/S", recv_avg_speed);
+            }
             string recv_avg_speed_s = buff;
-            recv_speed > 1024 ? snprintf(buff, sizeof(buff), "%.1fMB/S", recv_speed / 1024) : snprintf(buff, sizeof(buff), "%.1fKB/S", recv_speed);
+            if (recv_speed > 1024)
+            {
+                snprintf(buff, sizeof(buff), "%.1fMB/S", recv_speed / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.1fKB/S", recv_speed);
+            }
             string recv_speed_s = buff;
-            total_trans > 1048576 ? snprintf(buff, sizeof(buff), "%.2fGB", total_trans / 1024 / 1024) : snprintf(buff, sizeof(buff), "%.2fMB", total_trans / 1024);
+            if (total_trans > 1073741824)
+            {
+                snprintf(buff, sizeof(buff), "%.2fTB", total_trans / 1024 / 1024 / 1024);
+            }
+            else if (total_trans > 1048576)
+            {
+                snprintf(buff, sizeof(buff), "%.2fGB", total_trans / 1024 / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.2fMB", total_trans / 1024);
+            }
             string total_trans_s = buff;
-            trans_avg_speed > 1024 ? snprintf(buff, sizeof(buff), "%.1fMB/S", trans_avg_speed / 1024) : snprintf(buff, sizeof(buff), "%.1fKB/S", trans_avg_speed);
+            if (trans_avg_speed > 1024)
+            {
+                snprintf(buff, sizeof(buff), "%.1fMB/S", trans_avg_speed / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.1fKB/S", trans_avg_speed);
+            }
             string trans_avg_speed_s = buff;
-            trans_speed > 1024 ? snprintf(buff, sizeof(buff), "%.1fMB/S", trans_speed / 1024) : snprintf(buff, sizeof(buff), "%.1fKB/S", trans_speed);
+            if (trans_speed > 1024)
+            {
+                snprintf(buff, sizeof(buff), "%.1fMB/S", trans_speed / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.1fKB/S", trans_speed);
+            }
             string trans_speed_s = buff;
+            if (item.second.recv_bytes > 1099511627776)
+            {
+                snprintf(buff, sizeof(buff), "%.2fTB", item.second.recv_bytes / 1024.0 / 1024 / 1024 / 1024);
+            }
+            else if (item.second.recv_bytes > 1073741824)
+            {
+                snprintf(buff, sizeof(buff), "%.2fGB", item.second.recv_bytes / 1024.0 / 1024 / 1024);
+            }
+            else if (item.second.recv_bytes > 1048576)
+            {
+                snprintf(buff, sizeof(buff), "%.2fMB", item.second.recv_bytes / 1024.0 / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.1fKB", item.second.recv_bytes / 1024.0);
+            }
+            string boot_recv_s = buff;
+            if (item.second.trans_bytes > 1099511627776)
+            {
+                snprintf(buff, sizeof(buff), "%.2fTB", item.second.trans_bytes / 1024.0 / 1024 / 1024 / 1024);
+            }
+            else if (item.second.trans_bytes > 1073741824)
+            {
+                snprintf(buff, sizeof(buff), "%.2fGB", item.second.trans_bytes / 1024.0 / 1024 / 1024);
+            }
+            else if (item.second.trans_bytes > 1048576)
+            {
+                snprintf(buff, sizeof(buff), "%.2fMB", item.second.trans_bytes / 1024.0 / 1024);
+            }
+            else
+            {
+                snprintf(buff, sizeof(buff), "%.1fKB", item.second.trans_bytes / 1024.0);
+            }
+            string boot_trans_s = buff;
             snprintf(buff, sizeof(buff), "%-11s %-11s %-11s", total_recv_s.c_str(), recv_avg_speed_s.c_str(), recv_speed_s.c_str());
             string str_recv = buff;
             snprintf(buff, sizeof(buff), "%-11s %-11s %-11s", total_trans_s.c_str(), trans_avg_speed_s.c_str(), trans_speed_s.c_str());
             string str_trans = buff;
             snprintf(buff, sizeof(buff), "%s%*s", item.first.c_str(), maxLen - (int)item.first.length(), "");
             string name_pad = buff;
-            snprintf(buff, sizeof(buff), "\e[1;34m%s\e[00m  接收: \e[1;32m%s\e[00m 发送: \e[1;31m%s\e[00m", name_pad.c_str(), str_recv.c_str(), str_trans.c_str());
+            snprintf(buff, sizeof(buff), "\e[1;34m%s\e[00m  开机: \e[1;32m%8s\e[00m \e[1;31m%8s\e[00m 接收: \e[1;32m%s\e[00m 发送: \e[1;31m%s\e[00m", name_pad.c_str(), boot_recv_s.c_str(), boot_trans_s.c_str(), str_recv.c_str(), str_trans.c_str());
             last_items[item.first] = item.second;
             cout << buff << endl;
         }
